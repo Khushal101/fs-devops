@@ -1,9 +1,29 @@
+// Convert a 32-bit integer into its dotted-decimal representation, e.g.
+// 3232235520 -> "192.168.100.0".
+const intToDottedOctets = (value) => {
+  return (value >>> 0)
+    .toString(2)
+    .padStart(32, "0")
+    .match(/.{1,8}/g)
+    .map((octet) => parseInt(octet, 2))
+    .join(".");
+};
+
 class IPv4 {
   constructor(address, mask) {
     this.address = address;
     this.mask = parseInt(mask);
     this.fullAddress = "";
     this.reserved = 2;
+  }
+
+  // Netmask for the current prefix length as a 32-bit integer.
+  getNetmaskInt() {
+    return parseInt((1 << (32 - this.mask)).toString(2).padStart(32, "1"), 2);
+  }
+
+  octetsBinary() {
+    return this.address.map((octet) => octet.toString(2).padStart(8, "0"));
   }
 
   setReserved(reserved) {
@@ -21,19 +41,11 @@ class IPv4 {
   }
 
   getBinnary() {
-    return this.address
-      .map((octet, index) => {
-        return octet.toString(2).padStart(8, "0");
-      })
-      .join(".");
+    return this.octetsBinary().join(".");
   }
 
   getOnlyBinnary() {
-    return this.address
-      .map((octet, index) => {
-        return octet.toString(2).padStart(8, "0");
-      })
-      .join("");
+    return this.octetsBinary().join("");
   }
 
   getFullAddress() {
@@ -49,88 +61,32 @@ class IPv4 {
 
   networkAddress() {
     const fullAddress = this.getFullAddress();
-    const netmask = parseInt(
-      ((1 << (32 - this.mask)) >>> 0).toString(2).padStart(32, "1"),
-      2
-    );
-    const networkAddress = ((fullAddress & netmask) >>> 0)
-      .toString(2)
-      .padStart(32, "0")
-      .match(/.{1,8}/g);
-
-    const intNetWorkAddress = networkAddress.map((octet) => {
-      return parseInt(octet, 2);
-    });
-    return intNetWorkAddress.join(".");
+    const netmask = this.getNetmaskInt();
+    return intToDottedOctets(fullAddress & netmask);
   }
 
   firstUsableAddress(reserved = 0) {
     const fullAddress = this.getFullAddress();
-    const netmask = parseInt(
-      ((1 << (32 - this.mask)) >>> 0).toString(2).padStart(32, "1"),
-      2
-    );
-    const firstAddress = (((fullAddress & netmask) + 1 + reserved) >>> 0)
-      .toString(2)
-      .padStart(32, "0")
-      .match(/.{1,8}/g);
-
-    const intFirstAddress = firstAddress.map((octet) => {
-      return parseInt(octet, 2);
-    });
-    return intFirstAddress.join(".");
+    const netmask = this.getNetmaskInt();
+    return intToDottedOctets((fullAddress & netmask) + 1 + reserved);
   }
 
   lastUsableAddress() {
     const fullAddress = this.getFullAddress();
-    const netmask = parseInt(
-      (1 << (32 - this.mask)).toString(2).padStart(32, "1"),
-      2
-    );
+    const netmask = this.getNetmaskInt();
     const broadcast = ~(netmask >>> 0);
-    const lastAddress = (((fullAddress | broadcast) >>> 0) - 1)
-      .toString(2)
-      .padStart(32, "0")
-      .match(/.{1,8}/g);
-
-    const intLastAddress = lastAddress.map((octet) => {
-      return parseInt(octet, 2);
-    });
-    return intLastAddress.join(".");
+    return intToDottedOctets(((fullAddress | broadcast) >>> 0) - 1);
   }
 
   broadcastAddress() {
     const fullAddress = this.getFullAddress();
-    const netmask = parseInt(
-      (1 << (32 - this.mask)).toString(2).padStart(32, "1"),
-      2
-    );
+    const netmask = this.getNetmaskInt();
     const broadcast = ~(netmask >>> 0);
-    const broadcastAddress = ((fullAddress | broadcast) >>> 0)
-      .toString(2)
-      .padStart(32, "0")
-      .match(/.{1,8}/g);
-
-    const intBroadcastAddress = broadcastAddress.map((octet) => {
-      return parseInt(octet, 2);
-    });
-    return intBroadcastAddress.join(".");
+    return intToDottedOctets(fullAddress | broadcast);
   }
 
   netmask() {
-    const netmask = parseInt(
-      (1 << (32 - this.mask)).toString(2).padStart(32, "1"),
-      2
-    );
-    const netmaskOctets = netmask
-      .toString(2)
-      .padStart(32, "0")
-      .match(/.{1,8}/g);
-
-    const intNetmask = netmaskOctets.map((octet) => {
-      return parseInt(octet, 2);
-    });
-    return intNetmask.join(".");
+    return intToDottedOctets(this.getNetmaskInt());
   }
 
   count() {
@@ -161,10 +117,7 @@ class IPv4 {
     let len = (+closestNumber).toString(2).length - 1; // to get the max number of elements for the next power of two.
     let additionalMask =
       (parseInt("1".repeat(len), 2) << (32 - this.mask - len)) >>> 0; // e.g. 111 if we have number be 8
-    const netmask = parseInt(
-      (1 << (32 - this.mask)).toString(2).padStart(32, "1"),
-      2
-    ); // the current netmask in binary
+    const netmask = this.getNetmaskInt(); // the current netmask in binary
     const newNetmask = this.mask + len;
     let maxNetmask = (netmask | additionalMask) >>> 0;
     let currentSubnet = netmask;
