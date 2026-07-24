@@ -53,3 +53,27 @@ test("usable avaiable address count (AWS) is calculated correctly", () => {
   const ipv4 = new IPv4([192, 168, 100, 14], 20);
   expect(ipv4.availableCount(5)).toBe(4091);
 });
+
+test("number of possible subnets is calculated correctly", () => {
+  const ipv4 = new IPv4([10, 0, 8, 0], 21);
+  expect(ipv4.numberOfPossibleSubnets()).toBe(512);
+});
+
+test("breakIntoSubnets reports an error when requesting more subnets than possible", () => {
+  const ipv4 = new IPv4([10, 0, 8, 0], 21);
+  expect(ipv4.breakIntoSubnets(100000)).toEqual([
+    "Can't break into 100000 subnets",
+  ]);
+});
+
+test("breakIntoSubnets reports an error for a non-positive request", () => {
+  const ipv4 = new IPv4([10, 0, 8, 0], 21);
+  expect(ipv4.breakIntoSubnets(0)).toEqual(["Can't break into 0 subnets"]);
+});
+
+test("breakIntoSubnets returns subnet blocks for a valid request", () => {
+  const ipv4 = new IPv4([10, 0, 8, 0], 21);
+  const result = ipv4.breakIntoSubnets(2);
+  expect(result.length).toBe(2);
+  expect(result[0]).toMatchObject({ networkAddress: "10.0.8.0", netmask: 22 });
+});
