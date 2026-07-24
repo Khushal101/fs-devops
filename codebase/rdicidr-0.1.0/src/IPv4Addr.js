@@ -34,6 +34,14 @@ const IPv4Addr = (props) => {
   const displayNetmasks = (netmasks) => {
     let netmasksElements = [];
     netmasks.forEach((e, index) => {
+      if (typeof e === "string") {
+        netmasksElements.push(
+          <div className="error-message" key={`subnet-error-${index}`}>
+            {e}
+          </div>
+        );
+        return;
+      }
       netmasksElements.push(
         <div key={`networkAddress-${index}`}>
           {e.networkAddress}/{e.netmask} ({e.count} hosts)

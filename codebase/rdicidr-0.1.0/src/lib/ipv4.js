@@ -153,7 +153,7 @@ class IPv4 {
   }
 
   breakIntoSubnets(number) {
-    if (this.numberOfPossibleSubnets < number || number <= 0) {
+    if (this.numberOfPossibleSubnets() < number || number <= 0) {
       return [`Can't break into ${number} subnets`];
     }
     let subnets = [];
@@ -171,6 +171,9 @@ class IPv4 {
     let currentOctets = this.address;
     while (currentSubnet <= maxNetmask) {
       let currIpv4 = new IPv4(currentOctets, newNetmask);
+      if (currIpv4.count() <= 0) {
+        return [`Can't break into ${number} subnets`];
+      }
       subnets.push({
         networkAddress: currIpv4.networkAddress(),
         netmask: newNetmask,
